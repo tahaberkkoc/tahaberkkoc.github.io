@@ -161,15 +161,15 @@ function initPage() {
   initProjects();
   initContact();
   initGallery();
+  initFigures();
   initToc();
 }
 
 // photo viewer for the Interests gallery
-let lightbox = null, galleryKey = null, galleryRO = null;
+let lightbox = null, galleryRO = null;
 function initGallery() {
   const tiles = [...main.querySelectorAll('.gal-tile[data-i]')];
-  if (!tiles.length) { if (lightbox) { lightbox.classList.remove('open'); document.documentElement.style.overflow = ''; } return; }
-  const photos = D.interests.gallery;
+  if (!tiles.length) { closeViewer(); return; }
   // size every tile to its photo's proportions: row span = column width / aspect ratio
   const grid = main.querySelector('.gallery');
   const layout = () => {
@@ -204,6 +204,22 @@ function initGallery() {
   layout();
   if (galleryRO) galleryRO.disconnect();
   galleryRO = new ResizeObserver(layout); galleryRO.observe(grid);
+  const photos = D.interests.gallery.map((g) => ({ src: g.full || g.src, preview: g.src, caption: g.caption }));
+  tiles.forEach((t) => {
+    t.addEventListener('click', () => openViewer(photos, +t.dataset.i));
+    t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(photos, +t.dataset.i); } });
+  });
+  closeViewer();
+}
+
+// full-screen viewer shared by the gallery and the figures in project pages; it always loads the original image
+let viewer = null;
+function closeViewer() {
+  if (!lightbox) return;
+  lightbox.classList.remove('open');
+  document.documentElement.style.overflow = '';
+}
+function openViewer(photos, start) {
   if (!lightbox) {
     lightbox = document.createElement('div');
     lightbox.className = 'lightbox';
@@ -211,38 +227,63 @@ function initGallery() {
     lightbox.setAttribute('aria-modal', 'true');
     lightbox.innerHTML = '<span class="lb-count"></span><button type="button" class="lb-close" aria-label="Close">&times;</button><button type="button" class="lb-prev" aria-label="Previous">&#8249;</button><button type="button" class="lb-next" aria-label="Next">&#8250;</button><figure><img alt=""><figcaption></figcaption></figure>';
     document.body.appendChild(lightbox);
+    let startX = null;
+    lightbox.onclick = (e) => {
+      if (e.target.closest('.lb-prev')) viewer.show(viewer.idx - 1);
+      else if (e.target.closest('.lb-next')) viewer.show(viewer.idx + 1);
+      else if (e.target.closest('.lb-close') || !e.target.closest('img, figcaption')) closeViewer();
+    };
+    lightbox.ontouchstart = (e) => { startX = e.touches[0].clientX; };
+    lightbox.ontouchend = (e) => { if (startX == null) return; const dx = e.changedTouches[0].clientX - startX; startX = null; if (Math.abs(dx) > 50) viewer.show(viewer.idx + (dx < 0 ? 1 : -1)); };
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('open')) return;
+      if (e.key === 'Escape') closeViewer(); else if (e.key === 'ArrowLeft') viewer.show(viewer.idx - 1); else if (e.key === 'ArrowRight') viewer.show(viewer.idx + 1);
+    });
   }
   const img = lightbox.querySelector('img'), cap = lightbox.querySelector('figcaption'), count = lightbox.querySelector('.lb-count');
-  let idx = 0, startX = null;
   const strip = (h) => String(h || '').replace(/<[^>]*>/g, '');
-  const show = (i) => {
-    idx = (i + photos.length) % photos.length;
-    const p = photos[idx];
-    img.src = p.src; img.alt = strip(p.caption);
-    cap.innerHTML = p.caption || '';
-    count.textContent = `${idx + 1} / ${photos.length}`;
+  const many = photos.length > 1;
+  lightbox.classList.toggle('single', !many);
+  viewer = {
+    idx: 0,
+    show(i) {
+      this.idx = (i + photos.length) % photos.length;
+      const p = photos[this.idx];
+      // show the light copy at once, then swap in the original when it has loaded
+      img.src = p.preview || p.src;
+      if (p.preview && p.preview !== p.src) {
+        const full = new Image();
+        const want = p.src;
+        full.onload = () => { if (img.dataset.want === want) img.src = want; };
+        img.dataset.want = want;
+        full.src = want;
+      }
+      img.classList.remove('small');
+      img.onload = () => img.classList.toggle('small', img.naturalWidth < 700 && img.naturalHeight < 500);
+      img.alt = strip(p.caption);
+      cap.innerHTML = p.caption || '';
+      count.textContent = many ? `${this.idx + 1} / ${photos.length}` : '';
+    },
   };
-  const open = (i) => { show(i); lightbox.classList.add('open'); document.documentElement.style.overflow = 'hidden'; lightbox.querySelector('.lb-close').focus(); };
-  const close = () => { lightbox.classList.remove('open'); document.documentElement.style.overflow = ''; };
-  tiles.forEach((t) => {
-    t.addEventListener('click', () => open(+t.dataset.i));
-    t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(+t.dataset.i); } });
+  viewer.show(start);
+  lightbox.classList.add('open');
+  document.documentElement.style.overflow = 'hidden';
+  lightbox.querySelector('.lb-close').focus();
+}
+
+// figures in project pages open in the full-screen viewer
+function initFigures() {
+  const imgs = [...main.querySelectorAll('.doc-body img')].filter((im) => !im.closest('a'));
+  if (!imgs.length) return;
+  const photos = imgs.map((im) => {
+    const fig = im.closest('figure');
+    const cap = fig && fig.querySelector('figcaption');
+    return { src: im.dataset.full || im.getAttribute('src'), preview: im.getAttribute('src'), caption: cap ? cap.innerHTML : '' };
   });
-  lightbox.onclick = (e) => {
-    if (e.target.closest('.lb-prev')) show(idx - 1);
-    else if (e.target.closest('.lb-next')) show(idx + 1);
-    else if (e.target.closest('.lb-close') || !e.target.closest('img, figcaption')) close();
-  };
-  lightbox.ontouchstart = (e) => { startX = e.touches[0].clientX; };
-  lightbox.ontouchend = (e) => { if (startX == null) return; const dx = e.changedTouches[0].clientX - startX; startX = null; if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1)); };
-  const onKey = (e) => {
-    if (!lightbox.classList.contains('open')) return;
-    if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') show(idx - 1); else if (e.key === 'ArrowRight') show(idx + 1);
-  };
-  if (galleryKey) document.removeEventListener('keydown', galleryKey);
-  galleryKey = onKey;
-  document.addEventListener('keydown', onKey);
-  close();
+  imgs.forEach((im, i) => {
+    im.classList.add('zoomable');
+    im.addEventListener('click', () => openViewer(photos, i));
+  });
 }
 
 function initReveal() {

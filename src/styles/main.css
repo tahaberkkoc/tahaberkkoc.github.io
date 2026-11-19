@@ -666,6 +666,8 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
 .lightbox.open { opacity: 1; pointer-events: auto; }
 .lightbox figure { margin: 0; max-width: 100%; max-height: 100%; display: grid; justify-items: center; gap: 12px; }
 .lightbox img { max-width: 100%; max-height: calc(100vh - 150px); width: auto; height: auto; object-fit: contain; border-radius: 2px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+/* small figures (plots, kernels) are scaled up to a readable size */
+.lightbox img.small { width: min(88vw, 900px); height: auto; max-height: calc(100vh - 150px); }
 .lightbox figcaption { color: #e8e8e8; font-size: 15px; text-align: center; max-width: 70ch; min-height: 1.2em; }
 .lightbox button {
   position: absolute; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
@@ -687,3 +689,7 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
 /* home: bold + italic phrases (\textbf{\textit{...}}) are a little lighter than plain bold */
 .about strong:has(> em:only-child), .about em:has(> strong:only-child) { font-weight: 600; }
 .about em > strong:only-child { font-weight: inherit; }
+
+/* full-screen viewer with a single image: no arrows or counter; project figures can be clicked to enlarge */
+.lightbox.single .lb-prev, .lightbox.single .lb-next { display: none; }
+.doc-body img.zoomable { cursor: zoom-in; }

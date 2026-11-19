@@ -105,7 +105,7 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
       const rel = plainArg(s);
       const asset = resolveAsset(root, rel, [''], '');
       if (!asset) warn(`pages/home.tex: photo not found: ${rel}`);
-      home.photo = asset ? { src: asset.url, alt: alt || site.name } : null;
+      home.photo = asset ? { src: asset.thumb || asset.url, alt: alt || site.name } : null;
       return '';
     },
   }, {
@@ -217,7 +217,7 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
       const caption = inlineArg(s, r);
       const asset = resolveAsset(root, rel, [''], '');
       if (!asset) { warn(`pages/interests.tex: gallery image not found: ${rel}`); return ''; }
-      interests.gallery.push({ src: asset.url, caption, shape, w: asset.w || 0, h: asset.h || 0 });
+      interests.gallery.push({ src: asset.thumb || asset.url, full: asset.url, caption, shape, w: asset.w || 0, h: asset.h || 0 });
       return '';
     },
   }, introEnv(interests));
@@ -260,7 +260,7 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
         const rel = plainArg(s);
         const a = resolveAsset(dir, rel, [''], `projects/${slug}`);
         if (!a) warn(`projects/${slug}: cover not found: ${rel}`);
-        p.cover = a ? a.url : null;
+        p.cover = a ? a.thumb || a.url : null;
         return '';
       },
       ProjectLink: (s, rr) => { p.links.push({ label: inlineArg(s, rr), url: plain(s.arg() || []) }); return ''; },

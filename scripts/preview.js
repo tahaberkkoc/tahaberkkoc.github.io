@@ -34,7 +34,9 @@ const D = JSON.parse(/id="site-data">([\s\S]*?)<\/script>/.exec(idx)[1].replace(
 D.docs = {};
 for (const p of D.projects) D.docs[p.slug] = JSON.parse(fs.readFileSync(path.join(DIST, 'data/projects', p.slug + '.json'), 'utf8'));
 const mime = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', webp: 'image/webp', gif: 'image/gif', pdf: 'application/pdf' };
-let json = JSON.stringify(D).replace(/\/media\/[^"\\\s<>']+\.(jpg|jpeg|png|svg|webp|gif|pdf)/g, (m, e) => `data:${mime[e]};base64,${fs.readFileSync(path.join(DIST, m)).toString('base64')}`);
+let json = JSON.stringify(D)
+  // the single-file preview embeds only the light copies of photos, not the originals
+  .replace(/"full":"[^"]*",?/g, '').replace(/ data-full=\\"[^"\\]*\\"/g, '').replace(/\/media\/[^"\\\s<>']+\.(jpg|jpeg|png|svg|webp|gif|pdf)/g, (m, e) => `data:${mime[e]};base64,${fs.readFileSync(path.join(DIST, m)).toString('base64')}`);
 json = json.replace(/</g, '\\u003c');
 
 // --- first screen + css (KaTeX fonts inlined)

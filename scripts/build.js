@@ -9,6 +9,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { loadContent } from './content.js';
 
+// sharp makes smaller copies of large photos (optional: without it the originals are used)
+let sharp = null;
+try { sharp = (await import('sharp')).default; } catch { /* not installed */ }
+const THUMB_W = 1200;            // width of the copy shown on the page
+const THUMB_MIN = 1400;          // only photos wider than this get a smaller copy
+const RASTER = /\.(jpe?g|png|webp|avif)$/i;
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content');
 const SRC = path.join(ROOT, 'src');
@@ -98,6 +105,7 @@ export async function build({ dev = false, quiet = false } = {}) {
 
   // -------------------------------------------------------------- assets referenced from LaTeX
   const copied = new Map();
+  const thumbJobs = [];   // [source file, output file] pairs, made after the content is read
   const resolveAsset = (baseDir, rel, graphicspath = [''], scope = '', raw = false) => {
     rel = rel.replace(/^\.\//, '');
     for (const gp of graphicspath) {
@@ -126,6 +134,16 @@ export async function build({ dev = false, quiet = false } = {}) {
           fs.copyFileSync(p, dest);
         }
         const res = { url: base + outRel, type, ...(type === 'image' ? rasterSize(p) || {} : {}) };
+        // a lighter copy for the page; the original stays for the enlarged view
+        const shown = path.join(DIST, outRel);
+        if (sharp && !raw && type === 'image' && RASTER.test(outRel)) {
+          const size = res.w ? res : rasterSize(shown) || {};
+          if ((size.w || 0) > THUMB_MIN || fs.statSync(shown).size > 450 * 1024) {
+            const thumbRel = outRel.replace(/\.[^.]+$/, '') + '.w' + THUMB_W + '.webp';
+            thumbJobs.push([shown, path.join(DIST, thumbRel)]);
+            res.thumb = base + thumbRel;
+          }
+        }
         copied.set(ck, res);
         return res;
       }
@@ -134,6 +152,26 @@ export async function build({ dev = false, quiet = false } = {}) {
   };
 
   const content = loadContent(CONTENT, { warn, resolveAsset });
+
+  // make the smaller copies (kept in a cache, so unchanged photos are not processed again)
+  if (thumbJobs.length) {
+    const cacheDir = path.join(ROOT, 'node_modules', '.cache', 'thumbs');
+    fs.mkdirSync(cacheDir, { recursive: true });
+    await Promise.all(thumbJobs.map(async ([src, out]) => {
+      const st = fs.statSync(src);
+      const key = crypto.createHash('sha1').update(fs.readFileSync(src)).update(String(THUMB_W)).digest('hex');
+      const cached = path.join(cacheDir, key + '.webp');
+      try {
+        if (!fs.existsSync(cached)) await sharp(src).rotate().resize({ width: THUMB_W, withoutEnlargement: true }).webp({ quality: 80 }).toFile(cached);
+        fs.mkdirSync(path.dirname(out), { recursive: true });
+        fs.copyFileSync(cached, out);
+      } catch (e) {
+        warn(`could not make a smaller copy of ${path.relative(DIST, src)}: ${e.message}`);
+        fs.copyFileSync(src, out); // fall back to the original
+      }
+      return st;
+    }));
+  }
 
   // -------------------------------------------------------------- icons
   const icons = {};

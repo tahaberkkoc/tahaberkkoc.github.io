@@ -787,7 +787,7 @@ export class Renderer {
     if (asset.type === 'pdf') {
       return `<object class="doc-pdf" data="${esc(asset.url)}" type="application/pdf"${style ? ` style="${style}"` : ''}><a href="${esc(asset.url)}">${alt} (PDF)</a></object>`;
     }
-    return `<img src="${esc(asset.url)}" alt="${alt}" loading="lazy"${style ? ` style="${style}"` : ''}>`;
+    return `<img src="${esc(asset.thumb || asset.url)}"${asset.thumb ? ` data-full="${esc(asset.url)}"` : ''} alt="${alt}" loading="lazy" decoding="async"${style ? ` style="${style}"` : ''}>`;
   }
 
   caption(name, s) {
