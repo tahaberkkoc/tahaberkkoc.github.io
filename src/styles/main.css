@@ -693,3 +693,6 @@ html.has-cursor input, html.has-cursor textarea, html.has-cursor select { cursor
 /* full-screen viewer with a single image: no arrows or counter; project figures can be clicked to enlarge */
 .lightbox.single .lb-prev, .lightbox.single .lb-next { display: none; }
 .doc-body img.zoomable { cursor: zoom-in; }
+
+/* gallery photos appear together instead of one after another */
+html.js .gal-tile.reveal { transition-duration: .35s; transition-delay: 0s; }

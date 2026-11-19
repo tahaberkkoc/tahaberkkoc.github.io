@@ -27,6 +27,7 @@ content/assets/gallery/dji_mimo_20241002_124536_0_1727840844166_photo.jpg
 # Risk-aware conformal MPC (summary only for now): keep only project.tex and the cover
 content/projects/CP_MPC_Haptic_Navigation_Proposal/*
 !content/projects/CP_MPC_Haptic_Navigation_Proposal/project.tex
+!content/projects/CP_MPC_Haptic_Navigation_Proposal/cpmpc_slalom_warm.gif
 !content/projects/CP_MPC_Haptic_Navigation_Proposal/figs/
 content/projects/CP_MPC_Haptic_Navigation_Proposal/figs/*
 !content/projects/CP_MPC_Haptic_Navigation_Proposal/figs/h2_tree.png

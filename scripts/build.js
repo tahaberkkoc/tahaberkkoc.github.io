@@ -12,8 +12,8 @@ import { loadContent } from './content.js';
 // sharp makes smaller copies of large photos (optional: without it the originals are used)
 let sharp = null;
 try { sharp = (await import('sharp')).default; } catch { /* not installed */ }
-const THUMB_W = 1200;            // width of the copy shown on the page
-const THUMB_MIN = 1400;          // only photos wider than this get a smaller copy
+const THUMB_SIZES = [480, 800, 1200]; // widths of the light copies (phones pick the small one, wide screens the large one)
+const THUMB_MIN = 560;           // photos narrower than this are used as they are
 const RASTER = /\.(jpe?g|png|webp|avif)$/i;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -138,11 +138,23 @@ export async function build({ dev = false, quiet = false } = {}) {
         const shown = path.join(DIST, outRel);
         if (sharp && !raw && type === 'image' && RASTER.test(outRel)) {
           const size = res.w ? res : rasterSize(shown) || {};
-          if ((size.w || 0) > THUMB_MIN || fs.statSync(shown).size > 450 * 1024) {
-            const thumbRel = outRel.replace(/\.[^.]+$/, '') + '.w' + THUMB_W + '.webp';
-            thumbJobs.push([shown, path.join(DIST, thumbRel)]);
-            res.thumb = base + thumbRel;
+          const width = size.w || 0;
+          if (width > THUMB_MIN || fs.statSync(shown).size > 300 * 1024) {
+            const set = [];
+            for (const w of THUMB_SIZES) {
+              if (width && w >= width && set.length) break;   // never make a copy wider than the original
+              const thumbRel = outRel.replace(/\.[^.]+$/, '') + '.w' + w + '.webp';
+              thumbJobs.push([shown, path.join(DIST, thumbRel), w]);
+              set.push(`${base + thumbRel} ${Math.min(w, width || w)}w`);
+              res.thumb = base + thumbRel;            // the largest copy is the default src
+            }
+            res.srcset = set.join(', ');
           }
+        } else if (sharp && !raw && type === 'image' && /\.gif$/i.test(outRel)) {
+          // animated GIFs are large: an animated WebP copy is about four times smaller
+          const thumbRel = outRel.replace(/\.gif$/i, '') + '.w800.webp';
+          thumbJobs.push([shown, path.join(DIST, thumbRel), 800, true]);
+          res.thumb = base + thumbRel;
         }
         copied.set(ck, res);
         return res;
@@ -157,12 +169,15 @@ export async function build({ dev = false, quiet = false } = {}) {
   if (thumbJobs.length) {
     const cacheDir = path.join(ROOT, 'node_modules', '.cache', 'thumbs');
     fs.mkdirSync(cacheDir, { recursive: true });
-    await Promise.all(thumbJobs.map(async ([src, out]) => {
+    await Promise.all(thumbJobs.map(async ([src, out, w, animated]) => {
       const st = fs.statSync(src);
-      const key = crypto.createHash('sha1').update(fs.readFileSync(src)).update(String(THUMB_W)).digest('hex');
+      const key = crypto.createHash('sha1').update(fs.readFileSync(src)).update(String(w) + (animated ? 'a' : '')).digest('hex');
       const cached = path.join(cacheDir, key + '.webp');
       try {
-        if (!fs.existsSync(cached)) await sharp(src).rotate().resize({ width: THUMB_W, withoutEnlargement: true }).webp({ quality: 80 }).toFile(cached);
+        if (!fs.existsSync(cached)) {
+          if (animated) await sharp(src, { animated: true, limitInputPixels: false }).resize({ width: w, withoutEnlargement: true }).webp({ quality: 70 }).toFile(cached);
+          else await sharp(src).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 76 }).toFile(cached);
+        }
         fs.mkdirSync(path.dirname(out), { recursive: true });
         fs.copyFileSync(cached, out);
       } catch (e) {

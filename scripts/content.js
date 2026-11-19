@@ -217,7 +217,7 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
       const caption = inlineArg(s, r);
       const asset = resolveAsset(root, rel, [''], '');
       if (!asset) { warn(`pages/interests.tex: gallery image not found: ${rel}`); return ''; }
-      interests.gallery.push({ src: asset.thumb || asset.url, full: asset.url, caption, shape, w: asset.w || 0, h: asset.h || 0 });
+      interests.gallery.push({ src: asset.thumb || asset.url, srcset: asset.srcset || '', full: asset.url, caption, shape, w: asset.w || 0, h: asset.h || 0 });
       return '';
     },
   }, introEnv(interests));
@@ -261,6 +261,7 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
         const a = resolveAsset(dir, rel, [''], `projects/${slug}`);
         if (!a) warn(`projects/${slug}: cover not found: ${rel}`);
         p.cover = a ? a.thumb || a.url : null;
+        p.coverSet = a ? a.srcset || '' : '';
         return '';
       },
       ProjectLink: (s, rr) => { p.links.push({ label: inlineArg(s, rr), url: plain(s.arg() || []) }); return ''; },

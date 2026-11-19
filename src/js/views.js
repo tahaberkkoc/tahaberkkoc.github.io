@@ -144,7 +144,7 @@ export function projectPreview(D, p) {
   const L = D.projectsPage.labels;
   const tags = p.tags.length ? `<ul class="tags">${p.tags.map((t) => `<li>${t}</li>`).join('')}</ul>` : '';
   const img = p.cover
-    ? `<img decoding="async" src="${esc(p.cover)}" alt="" loading="lazy">`
+    ? `<img decoding="async" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="(max-width: 900px) 92vw, 600px"` : ''} alt="" loading="lazy">`
     : `<span class="photo-placeholder">${L.nophoto || ''}</span>`;
   const gc = (D.projectsPage.categories || []).find((c) => c.key === p.category)?.color;
   return `
@@ -176,7 +176,7 @@ export function projects(D) {
           <span class="project-title">${p.title}${p.status ? ` <span class="status-badge">${p.status}</span>` : ''}<span class="project-link-icon">${D.icons.link}</span></span><span class="project-chevron" aria-hidden="true">${icon(D, 'chevron-down')}</span>
         </a>
         <div class="project-mobile">
-          ${p.cover ? `<img decoding="async" src="${esc(p.cover)}" alt="" loading="lazy">` : ''}
+          ${p.cover ? `<img decoding="async" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="92vw"` : ''} alt="" loading="lazy">` : ''}
           <div class="prose">${fixLinks(D, p.summary, true)}</div>
           <a class="read-more" href="${url(D, `projects/${p.slug}/`)}">${D.projectsPage.labels.readmore || 'Read more'} ${icon(D, 'arrow-right')}</a>
         </div>
@@ -216,7 +216,7 @@ export function project(D, p, doc) {
       ${creditsHtml(p)}
       ${tags}${links}
     </header>
-    ${p.cover ? `<figure class="project-cover"><img decoding="async" src="${esc(p.cover)}" alt=""></figure>` : ''}
+    ${p.cover ? `<figure class="project-cover"><img decoding="async" fetchpriority="high" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="(max-width: 900px) 92vw, 1000px"` : ''} alt=""></figure>` : ''}
     <div class="doc-layout${toc ? ' has-toc' : ''}">
       <div class="doc-body prose">${body}</div>${toc}
     </div>
@@ -233,7 +233,7 @@ export function interests(D) {
         const land = ar >= 1;
         const auto = land ? [6, 4, 5, 4, 7, 4, 5][i % 7] : [3, 4, 3, 2][i % 4];
         const span = g.shape === 'big' ? (land ? 8 : 5) : g.shape === 'small' ? (land ? 3 : 2) : auto;
-        return `<figure class="gal-tile reveal" style="--i:${i};--ar:${ar};--span:${span};--spanm:${span >= 6 ? 6 : 3}" data-i="${i}"${g.shape === 'big' ? ' data-big="1"' : ''} tabindex="0" role="button" aria-label="${esc(stripTags(g.caption || 'Open photo'))}"><img decoding="async" src="${esc(g.src)}" alt="${esc(stripTags(g.caption || ''))}" loading="lazy">${g.caption ? `<figcaption>${g.caption}</figcaption>` : ''}</figure>`;
+        return `<figure class="gal-tile reveal" style="--i:${i};--ar:${ar};--span:${span};--spanm:${span >= 6 ? 6 : 3}" data-i="${i}"${g.shape === 'big' ? ' data-big="1"' : ''} tabindex="0" role="button" aria-label="${esc(stripTags(g.caption || 'Open photo'))}"><img decoding="async" src="${esc(g.src)}"${g.srcset ? ` srcset="${esc(g.srcset)}" sizes="(max-width: 900px) 45vw, 480px"` : ''} alt="${esc(stripTags(g.caption || ''))}"${i < 6 ? ' fetchpriority="high"' : ' loading="lazy"'}>${g.caption ? `<figcaption>${g.caption}</figcaption>` : ''}</figure>`;
       }).join('')
     : [1.5, 0.75, 1.5, 1.5, 0.75, 1.5].map((ar, i) => `<figure class="gal-tile gal-ph reveal" style="--i:${i};--ar:${ar}" aria-hidden="true"></figure>`).join('');
   const inline = I.items.map((it) => `

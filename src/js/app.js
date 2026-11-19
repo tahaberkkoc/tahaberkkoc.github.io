@@ -195,6 +195,8 @@ function initGallery() {
       row.forEach((t) => {
         const w = ar(t) * h;
         Object.assign(t.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+        const im = t.querySelector('img');
+        if (im && im.srcset) im.sizes = Math.ceil(w) + 'px';   // the browser picks the copy that fits this tile
         x += w + gap;
       });
       y += h + gap;
