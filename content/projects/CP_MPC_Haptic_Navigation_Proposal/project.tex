@@ -6,17 +6,20 @@
 \ProjectAuthors{Taha Berk Ko\c{c} \& Hilal \.{I}lhan}
 \ProjectSupervisor{Supervisor:}{Prof. \c{C}a\u{g}atay Ba\c{s}do\u{g}an}
 \ProjectDate{Sept. 2026 -- Present · Ko\c{c} University RML}
-\ProjectTags{Conformal Prediction, MPC, Risk-aware Navigation, LSTM, Haptics}
+\ProjectTags{Conformal Prediction, MPC, Risk-aware Navigation, Haptics}
 \ProjectCover{figs/h2_tree.png}
 
 \begin{ProjectSummary}
-Navigation guidance through a haptic vest when a person cannot visually follow the route.
-Human reactions to tactile cues are delayed and vary across individuals, so the method combines
-a plan-conditioned LSTM predictor, conformal prediction regions and model predictive control to
-choose guidance cues while accounting for motion uncertainty. Online recursive least squares and
-linear quantile tracking adapt predictions and regions to the individual. Two interaction
-strategies (\href{project:haptic-vest-navigation}{developed in the previous work}), Hybrid and Non Stop Align, are examined in simulation as preparation for human trials.
-This work is still in progress; a detailed write-up will be added once it is completed.
+A wearable haptic vest can guide a visually impaired person along a route with vibration cues.
+People respond to these cues with delays and in individually different ways, so the guidance
+has to be planned while accounting for uncertainty in how the person will move. The planned
+approach combines model predictive control with human motion prediction and conformal prediction,
+which provides uncertainty regions with statistical guarantees, so that cues can be chosen in a
+risk-aware way and adapted online to each individual. The work builds on the interaction strategies
+\href{project:haptic-vest-navigation}{developed in the previous work}.
+The project is at a preliminary stage: initial attempts are under way, and a simulation environment
+has been developed to test the approach before human trials. A detailed write-up will be added once
+the work is completed.
 \end{ProjectSummary}
 
 \ProjectDocument{}
