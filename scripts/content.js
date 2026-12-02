@@ -257,11 +257,14 @@ export function loadContent(root, { warn = () => {}, resolveAsset }) {
       ProjectDate: (s, rr) => { p.date = inlineArg(s, rr); return ''; },
       ProjectTags: (s, rr) => { p.tags = rr.inline(s.arg()).split(',').map((x) => x.trim()).filter(Boolean); return ''; },
       ProjectCover: (s) => {
+        const coverOpt = plain(s.opt() || []);
         const rel = plainArg(s);
         const a = resolveAsset(dir, rel, [''], `projects/${slug}`);
         if (!a) warn(`projects/${slug}: cover not found: ${rel}`);
         p.cover = a ? a.thumb || a.url : null;
         p.coverSet = a ? a.srcset || '' : '';
+        // \ProjectCover[full]{file}: the project page shows the whole image instead of a 3:1 band
+        p.coverRatio = a && /full/.test(coverOpt) && a.w && a.h ? `${a.w} / ${a.h}` : '';
         return '';
       },
       ProjectLink: (s, rr) => { p.links.push({ label: inlineArg(s, rr), url: plain(s.arg() || []) }); return ''; },

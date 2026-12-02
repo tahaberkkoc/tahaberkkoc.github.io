@@ -219,7 +219,7 @@ export function project(D, p, doc) {
       ${creditsHtml(p)}
       ${tags}${links}
     </header>
-    ${p.cover ? `<figure class="project-cover"><img decoding="async" fetchpriority="high" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="(max-width: 900px) 92vw, 1000px"` : ''} alt=""></figure>` : ''}
+    ${p.cover ? `<figure class="project-cover"${p.coverRatio ? ` style="aspect-ratio: ${p.coverRatio}"` : ''}><img decoding="async" fetchpriority="high" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="(max-width: 900px) 92vw, 1000px"` : ''} alt=""></figure>` : ''}
     <div class="doc-layout${toc ? ' has-toc' : ''}">
       <div class="doc-body prose">${body}</div>${toc}
     </div>
