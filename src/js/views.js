@@ -126,6 +126,9 @@ export function background(D) {
   return `<div class="bg-page">${title}${dl}${sections}</div>`;
 }
 
+// \ProjectStatus{Ongoing, Preliminary} -> one label per word; each kind of label has its own color
+const badges = (status) => String(status || '').split(',').map((x) => x.trim()).filter(Boolean)
+  .map((x) => `<span class="status-badge is-${esc(stripTags(x).toLowerCase().replace(/[^a-z0-9]+/g, '-'))}">${x}</span>`).join(' ');
 const creditsHtml = (p) => (p.authors || p.target || (p.supervisors && p.supervisors.length) ? `<div class="project-credits">${p.authors ? `<p class="project-authors">${p.authors}</p>` : ''}${(p.supervisors || []).map((x) => `<p class="project-supervisor"><span>${x.role}</span> ${x.name}</p>`).join('')}${p.target ? `<p class="project-supervisor project-target"><span>Target:</span> ${p.target}</p>` : ''}</div>` : '');
 
 // \href{project:slug}{text} in LaTeX points at another project page
@@ -149,7 +152,7 @@ export function projectPreview(D, p) {
   const gc = (D.projectsPage.categories || []).find((c) => c.key === p.category)?.color;
   return `
       <div class="preview-desc"${gc ? ` style="--gc:${gc}"` : ''}>
-        ${p.date || p.status ? `<p class="preview-date">${p.status ? `<span class="status-badge">${p.status}</span> ` : ''}${p.date || ''}</p>` : ''}
+        ${p.date || p.status ? `<p class="preview-date">${p.status ? `${badges(p.status)} ` : ''}${p.date || ''}</p>` : ''}
         ${creditsHtml(p)}
         <div class="preview-summary prose">${fixLinks(D, p.summary, true)}</div>
         ${tags}
@@ -173,7 +176,7 @@ export function projects(D) {
   const item = (p, g) => { const i = n++; return `
       <li class="reveal" style="--i:${i}${g.soft ? `;--line:${g.soft}` : ''}">
         <a class="project-item${i === 0 ? ' is-active' : ''}" href="${url(D, `projects/${p.slug}/`)}" data-slug="${esc(p.slug)}">
-          <span class="project-title">${p.title}${p.status ? ` <span class="status-badge">${p.status}</span>` : ''}<span class="project-link-icon">${D.icons.link}</span></span><span class="project-chevron" aria-hidden="true">${icon(D, 'chevron-down')}</span>
+          <span class="project-title">${p.title}${p.status ? ` ${badges(p.status)}` : ''}<span class="project-link-icon">${D.icons.link}</span></span><span class="project-chevron" aria-hidden="true">${icon(D, 'chevron-down')}</span>
         </a>
         <div class="project-mobile">
           ${p.cover ? `<img decoding="async" src="${esc(p.cover)}"${p.coverSet ? ` srcset="${esc(p.coverSet)}" sizes="92vw"` : ''} alt="" loading="lazy">` : ''}
@@ -211,7 +214,7 @@ export function project(D, p, doc) {
   <article class="project-page">
     <a class="back-link" href="${url(D, 'projects/')}">${icon(D, 'arrow-left')} ${L.back || 'Projects'}</a>
     <header class="project-header">
-      ${p.date || p.status ? `<p class="project-date">${p.status ? `<span class="status-badge">${p.status}</span> ` : ''}${p.date || ''}</p>` : ''}
+      ${p.date || p.status ? `<p class="project-date">${p.status ? `${badges(p.status)} ` : ''}${p.date || ''}</p>` : ''}
       <h1 class="project-h1">${p.title}</h1>
       ${creditsHtml(p)}
       ${tags}${links}
